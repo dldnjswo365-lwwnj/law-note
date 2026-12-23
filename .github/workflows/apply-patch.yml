@@ -1,0 +1,27 @@
+name: apply-patch
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/apply-patch.yml']
+permissions:
+  contents: write
+  pages: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          curl -fsSL "https://ta.timelyai.io/api/chats/1be261a9-7592-44ca-b1fc-daa47f081709/files/patch_v24.py?tok=1798653785.90183c27d2d9380f319b9a1bea68a8920a619449757240e0274f8d69ea19e08a" -o /tmp/patch_v24.py
+          echo "124f38f879d531bd8f82492994b17b941b64915c14deb1886f28d2a7b155e13a  /tmp/patch_v24.py" | sha256sum -c -
+          cp index.html index-prev.html
+          python3 /tmp/patch_v24.py
+          echo "ae889754f2a5aa6dd5b6a73f0efbc77a3ebc28aa564d2bb3a913c363a6814c56  index.html" | sha256sum -c -
+          git config user.name github-actions
+          git config user.email github-actions@github.com
+          git add index.html index-prev.html sw.js
+          git commit -m "v24 적용"
+          git push
+      - run: gh api -X POST repos/${{ github.repository }}/pages/builds || true
+        env:
+          GH_TOKEN: ${{ github.token }}
